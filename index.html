@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تولید انبوه تصویر | نسخه نهایی</title>
+    
+    <!-- External Libraries (CDNs) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { 
+            font-family: 'Vazirmatn', sans-serif; 
+            background-color: #f8fafc; 
+        }
+        .canvas-container { 
+            margin: 0 auto !important; 
+            border: 12px solid white; 
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            border-radius: 4px;
+        }
+        input[type="range"] { accent-color: #4f46e5; }
+        .sidebar-scroll::-webkit-scrollbar { width: 5px; }
+        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col md:flex-row">
+
+    <!-- Right Sidebar: Tools & Navigation -->
+    <aside class="w-full md:w-80 bg-white border-l border-slate-200 flex flex-col shadow-2xl z-30">
+        <div class="p-6 border-b border-slate-100 bg-gradient-to-br from-indigo-50 to-white">
+            <h1 class="text-xl font-black text-indigo-700 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path fill-rule="evenodd" d="M1.5 6a2.25 2.25 0 012.25-2.25h16.5A2.25 2.25 0 0122.5 6v12a2.25 2.25 0 01-2.25 2.25H3.75A2.25 2.25 0 011.5 18V6zM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0021 18v-1.94l-2.69-2.689a1.5 1.5 0 00-2.12 0l-.88.879.97.97a.75.75 0 11-1.06 1.06l-5.16-5.159a1.5 1.5 0 00-2.12 0L3 16.061zm10.125-7.81a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z" clip-rule="evenodd" /></svg>
+                تصویرساز انبوه
+            </h1>
+            <p class="text-[10px] text-slate-400 mt-1 font-bold">پردازش تماماً در مرورگر شما</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-6 sidebar-scroll">
+            <!-- Upload Background -->
+            <div class="space-y-2">
+                <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest">۱. تصویر اصلی</label>
+                <input type="file" id="imgInput" accept="image/*" class="hidden">
+                <button onclick="document.getElementById('imgInput').click()" class="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all flex flex-col items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    <span class="text-xs font-bold">انتخاب عکس خام</span>
+                </button>
+                <div id="imgStatus" class="hidden text-[10px] text-emerald-600 font-bold text-center">✓ تصویر با موفقیت بارگذاری شد</div>
+            </div>
+
+            <!-- Upload Data -->
+            <div class="space-y-2">
+                <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest">۲. لیست داده‌ها</label>
+                <input type="file" id="dataInput" accept=".xlsx, .xls, .csv" class="hidden">
+                <button onclick="document.getElementById('dataInput').click()" class="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all flex flex-col items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125h-7.5a1.125 1.125 0 01-1.125-1.125m0 0h7.5m-7.5 0V5.625m0 0h7.5m-7.5 0l-1.125 1.125m1.125-1.125l1.125 1.125" /></svg>
+                    <span class="text-xs font-bold">آپلود اکسل (Excel)</span>
+                </button>
+                <div id="dataStatus" class="hidden text-[10px] text-emerald-600 font-bold text-center">✓ داده‌ها شناسایی شدند</div>
+            </div>
+
+            <hr class="border-slate-100">
+
+            <!-- Controls -->
+            <button onclick="addTextbox()" id="addBtn" disabled class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-xl shadow-indigo-100 hover:bg-indigo-700 hover:-translate-y-0.5 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                افزودن باکس متن
+            </button>
+        </div>
+
+        <!-- Navigation Footer -->
+        <div class="p-4 bg-slate-50 border-t border-slate-100">
+            <div class="flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200">
+                <button onclick="navigate(-1)" class="p-2 hover:bg-slate-100 rounded-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg></button>
+                <span id="counter" class="text-[11px] font-black text-slate-500">رکورد: ۰</span>
+                <button onclick="navigate(1)" class="p-2 hover:bg-slate-100 rounded-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg></button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <main class="flex-1 bg-slate-100 flex items-center justify-center p-8 relative overflow-hidden">
+        <div id="welcome" class="text-center animate-bounce">
+            <div class="w-24 h-24 bg-white rounded-[2rem] flex items-center justify-center mx-auto shadow-2xl mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor" class="w-12 h-12 text-indigo-300"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+            </div>
+            <h2 class="text-xl font-black text-slate-800">خوش آمدید!</h2>
+            <p class="text-sm text-slate-400 font-bold mt-2">برای شروع، تصویر زمینه را بارگذاری کنید.</p>
+        </div>
+
+        <div id="canvasWrapper" class="hidden relative max-w-full max-h-full overflow-auto p-4 flex items-center justify-center">
+            <canvas id="c"></canvas>
+        </div>
+
+        <!-- Export Progress Overlay -->
+        <div id="progressOverlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-xl z-[100] flex flex-col items-center justify-center">
+            <div class="w-80 text-center space-y-6">
+                <div class="relative w-32 h-32 mx-auto">
+                    <svg class="w-full h-full -rotate-90">
+                        <circle cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-100" />
+                        <circle id="progressCircle" cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" stroke-dasharray="364.4" stroke-dashoffset="364.4" class="text-emerald-500 transition-all duration-300 stroke-round" />
+                    </svg>
+                    <div id="percentText" class="absolute inset-0 flex items-center justify-center text-2xl font-black text-slate-800">۰%</div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-slate-800">در حال تولید تصاویر...</h3>
+                    <p class="text-xs text-slate-400 font-bold mt-2 leading-relaxed">سیستم در حال رندر و بسته‌بندی فایل‌هاست.<br>لطفاً این پنجره را نبندید.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Left Sidebar: Object Properties -->
+    <aside class="w-full md:w-72 bg-white border-r border-slate-200 flex flex-col shadow-2xl z-30">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-[11px] font-black text-slate-700 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-indigo-500"><path d="M18.75 12.75h1.5v2.25h-1.5v-2.25zM18.75 17.25h1.5v2.25h-1.5v-2.25zM16.5 12.75h-1.5v2.25h1.5v-2.25zM16.5 17.25h-1.5v2.25h1.5v-2.25zM14.25 12.75h-1.5v2.25h1.5v-2.25zM14.25 17.25h-1.5v2.25h1.5v-2.25zM12 12.75h-1.5v2.25h1.5v-2.25zM12 17.25h-1.5v2.25h1.5v-2.25zM9.75 12.75h-1.5v2.25h1.5v-2.25zM9.75 17.25h-1.5v2.25h1.5v-2.25zM7.5 12.75h-1.5v2.25h1.5v-2.25zM7.5 17.25h-1.5v2.25h1.5v-2.25zM5.25 12.75h-1.5v2.25h1.5v-2.25zM5.25 17.25h-1.5v2.25h1.5v-2.25zM18.75 4.5h1.5V9h-1.5V4.5zM16.5 4.5h-1.5V9h1.5V4.5zM14.25 4.5h-1.5V9h1.5V4.5zM12 4.5h-1.5V9h1.5V4.5zM9.75 4.5h-1.5V9h1.5V4.5zM7.5 4.5h-1.5V9h1.5V4.5zM5.25 4.5h-1.5V9h1.5V4.5z" /></svg>
+                تنظیمات المان
+            </h2>
+        </div>
+
+        <div id="propList" class="flex-1 overflow-y-auto p-5 space-y-5 opacity-20 pointer-events-none transition-all duration-300">
+            <!-- Mapping -->
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">اتصال به ستون اکسل</label>
+                <select id="colMap" onchange="updateProp('columnMapping', this.value)" class="w-full p-3 bg-slate-50 border-2 border-slate-100 rounded-xl text-xs font-black outline-none focus:border-indigo-500 transition-all">
+                    <option value="">-- بدون اتصال --</option>
+                </select>
+            </div>
+
+            <!-- Font Size & Color -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">سایز</label>
+                    <input type="number" id="fontSize" oninput="updateProp('fontSize', parseInt(this.value))" class="w-full p-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-xs font-bold text-center">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">رنگ</label>
+                    <input type="color" id="fill" oninput="updateProp('fill', this.value)" class="w-full h-11 border-2 border-slate-100 rounded-xl p-1 cursor-pointer bg-white">
+                </div>
+            </div>
+
+            <!-- Alignment -->
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center block">چیدمان متن</label>
+                <div class="flex p-1 bg-slate-100 rounded-xl">
+                    <button onclick="updateProp('textAlign', 'right')" class="flex-1 py-2 text-[10px] font-bold rounded-lg hover:bg-white transition-all">راست</button>
+                    <button onclick="updateProp('textAlign', 'center')" class="flex-1 py-2 text-[10px] font-bold rounded-lg hover:bg-white transition-all">وسط</button>
+                    <button onclick="updateProp('textAlign', 'left')" class="flex-1 py-2 text-[10px] font-bold rounded-lg hover:bg-white transition-all">چپ</button>
+                </div>
+            </div>
+
+            <!-- Effects -->
+            <div class="space-y-4 pt-2">
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] font-black text-slate-400 uppercase"><span>سایه (Blur)</span><span id="shadowVal">۰</span></div>
+                    <input type="range" min="0" max="30" value="0" oninput="updateShadow(this.value)" class="w-full cursor-pointer">
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] font-black text-slate-400 uppercase"><span>ضخامت حاشیه</span><span id="strokeVal">۰</span></div>
+                    <input type="range" min="0" max="15" value="0" oninput="updateProp('strokeWidth', parseInt(this.value))" class="w-full cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Delete -->
+            <button onclick="deleteActive()" class="w-full py-3 mt-4 text-red-500 border-2 border-red-50 rounded-xl text-[11px] font-black hover:bg-red-50 transition-all flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
+                حذف این باکس
+            </button>
+        </div>
+
+        <!-- Export Action -->
+        <div class="p-5 bg-slate-50 border-t border-slate-100">
+            <button onclick="startExport()" id="exportBtn" disabled class="w-full py-5 bg-emerald-600 text-white rounded-[1.5rem] font-black shadow-2xl shadow-emerald-200 hover:bg-emerald-700 hover:-translate-y-1 transition-all disabled:opacity-20 disabled:grayscale disabled:translate-y-0 flex items-center justify-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path fill-rule="evenodd" d="M12 2.25a.75.75 0 01.75.75v11.69l3.22-3.22a.75.75 0 111.06 1.06l-4.5 4.5a.75.75 0 01-1.06 0l-4.5-4.5a.75.75 0 111.06-1.06l3.22 3.22V3a.75.75 0 01.75-.75zm-9 13.5a.75.75 0 01.75.75v2.25a3.375 3.375 0 003.375 3.375h10.5a3.375 3.375 0 003.375-3.375V16.5a.75.75 0 011.5 0v2.25a4.875 4.875 0 01-4.875 4.875H7.125A4.875 4.875 0 012.25 18.75V16.5a.75.75 0 01.75-.75z" clip-rule="evenodd" /></svg>
+                خروجی نهایی (ZIP)
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        let canvas, data = [], columns = [], currentIndex = 0, bgImg = null;
+
+        window.onload = () => {
+            canvas = new fabric.Canvas('c', {
+                backgroundColor: '#fff',
+                preserveObjectStacking: true,
+                controlsAboveOverlay: true
+            });
+
+            // Handle Selection Events for Sidebar
+            canvas.on('selection:created', (e) => showProps(e.selected[0]));
+            canvas.on('selection:updated', (e) => showProps(e.selected[0]));
+            canvas.on('selection:cleared', () => hideProps());
+            
+            // Allow objects to be modified and update sidebar
+            canvas.on('object:modified', (e) => showProps(e.target));
+        };
+
+        // File Handler: Background Image
+        document.getElementById('imgInput').onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (f) => {
+                fabric.Image.fromURL(f.target.result, (img) => {
+                    const screenW = window.innerWidth * 0.6;
+                    const screenH = window.innerHeight * 0.7;
+                    const scale = Math.min(screenW / img.width, screenH / img.height, 1);
+                    
+                    canvas.setDimensions({ 
+                        width: img.width * scale, 
+                        height: img.height * scale 
+                    });
+                    
+                    img.set({ 
+                        scaleX: scale, 
+                        scaleY: scale, 
+                        selectable: false, 
+                        evented: false,
+                        originX: 'left',
+                        originY: 'top'
+                    });
+                    
+                    canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+                    bgImg = img;
+                    
+                    document.getElementById('imgStatus').classList.remove('hidden');
+                    document.getElementById('welcome').classList.add('hidden');
+                    document.getElementById('canvasWrapper').classList.remove('hidden');
+                    document.getElementById('addBtn').disabled = false;
+                    checkExportReady();
+                });
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // File Handler: Excel/CSV Data
+        document.getElementById('dataInput').onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const bstr = evt.target.result;
+                const wb = XLSX.read(bstr, { type: 'binary' });
+                const wsname = wb.SheetNames[0];
+                const ws = wb.Sheets[wsname];
+                data = XLSX.utils.sheet_to_json(ws);
+                
+                if (data.length > 0) {
+                    columns = Object.keys(data[0]);
+                    populateColumns();
+                    currentIndex = 0;
+                    updateCounter();
+                    document.getElementById('dataStatus').classList.remove('hidden');
+                    checkExportReady();
+                    applyDataToCanvas(0);
+                }
+            };
+            reader.readAsBinaryString(file);
+        };
+
+        function populateColumns() {
+            const select = document.getElementById('colMap');
+            select.innerHTML = '<option value="">-- بدون اتصال --</option>' + 
+                columns.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function checkExportReady() {
+            if (bgImg && data.length > 0) {
+                document.getElementById('exportBtn').disabled = false;
+            }
+        }
+
+        function addTextbox() {
+            const txt = new fabric.Textbox('متن نمونه', {
+                left: 100,
+                top: 100,
+                width: 250,
+                fontSize: 40,
+                fontFamily: 'Vazirmatn',
+                fontWeight: '900',
+                textAlign: 'right',
+                fill: '#1e293b',
+                direction: 'rtl',
+                splitByGrapheme: true,
+                cornerColor: '#4f46e5',
+                cornerStyle: 'circle',
+                borderColor: '#4f46e5',
+                padding: 10
+            });
+            canvas.add(txt);
+            canvas.setActiveObject(txt);
+        }
+
+        function navigate(step) {
+            if (data.length === 0) return;
+            currentIndex = Math.max(0, Math.min(currentIndex + step, data.length - 1));
+            updateCounter();
+            applyDataToCanvas(currentIndex);
+        }
+
+        function updateCounter() {
+            document.getElementById('counter').innerText = `رکورد: ${currentIndex + 1} از ${data.length}`;
+        }
+
+        function applyDataToCanvas(idx) {
+            const row = data[idx];
+            canvas.getObjects('textbox').forEach(obj => {
+                if (obj.columnMapping) {
+                    obj.set('text', String(row[obj.columnMapping] || ''));
+                }
+            });
+            canvas.renderAll();
+        }
+
+        // Sidebar Controls
+        function showProps(obj) {
+            if (obj.type !== 'textbox') return;
+            document.getElementById('propList').style.opacity = "1";
+            document.getElementById('propList').style.pointerEvents = "auto";
+            
+            document.getElementById('colMap').value = obj.columnMapping || "";
+            document.getElementById('fontSize').value = Math.round(obj.fontSize);
+            document.getElementById('fill').value = obj.fill;
+            document.getElementById('shadowVal').innerText = obj.shadow ? obj.shadow.blur : 0;
+            document.getElementById('strokeVal').innerText = obj.strokeWidth || 0;
+        }
+
+        function hideProps() {
+            document.getElementById('propList').style.opacity = "0.2";
+            document.getElementById('propList').style.pointerEvents = "none";
+        }
+
+        function updateProp(key, val) {
+            const obj = canvas.getActiveObject();
+            if (!obj) return;
+            
+            if (key === 'columnMapping') {
+                obj.columnMapping = val;
+                applyDataToCanvas(currentIndex);
+            } else {
+                obj.set(key, val);
+            }
+            canvas.renderAll();
+        }
+
+        function updateShadow(val) {
+            const obj = canvas.getActiveObject();
+            if (!obj) return;
+            document.getElementById('shadowVal').innerText = val;
+            obj.set('shadow', new fabric.Shadow({
+                blur: parseInt(val),
+                color: 'rgba(0,0,0,0.4)',
+                offsetX: 3,
+                offsetY: 3
+            }));
+            canvas.renderAll();
+        }
+
+        function deleteActive() {
+            const obj = canvas.getActiveObject();
+            if (obj) canvas.remove(obj);
+        }
+
+        // Final Export to ZIP
+        async function startExport() {
+            if (data.length === 0) return;
+            
+            const namingCol = prompt("از کدام ستون برای نام‌گذاری فایل‌ها استفاده شود؟ (مثلاً نام خانوادگی)", columns[0]);
+            document.getElementById('progressOverlay').classList.remove('hidden');
+            
+            const zip = new JSZip();
+            const originalIdx = currentIndex;
+            const progressCircle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 58;
+
+            for (let i = 0; i < data.length; i++) {
+                const percent = Math.round(((i + 1) / data.length) * 100);
+                document.getElementById('percentText').innerText = percent + "%";
+                progressCircle.style.strokeDashoffset = circumference - (percent / 100) * circumference;
+
+                applyDataToCanvas(i);
+                
+                // Export at ORIGINAL resolution (multiplier = 1 / background scale)
+                const dataURL = canvas.toDataURL({
+                    format: 'png',
+                    multiplier: 1 / bgImg.scaleX
+                });
+                
+                const fileName = namingCol && data[i][namingCol] ? `${data[i][namingCol]}.png` : `image_${i+1}.png`;
+                const base64Content = dataURL.replace(/^data:image\/(png|jpg);base64,/, "");
+                
+                zip.file(fileName, base64Content, { base64: true });
+                
+                // Allow UI to refresh
+                await new Promise(r => setTimeout(r, 40));
+            }
+
+            const content = await zip.generateAsync({ type: 'blob' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(content);
+            link.download = `exported_images_${Date.now()}.zip`;
+            link.click();
+
+            document.getElementById('progressOverlay').classList.add('hidden');
+            applyDataToCanvas(originalIdx); // Return to preview state
+        }
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
